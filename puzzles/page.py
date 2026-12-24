@@ -73,6 +73,24 @@ def _render_add_form(connection) -> None:
                 st.info(f"{other_from_game} other puzzle(s) from this game are already stored.")
 
 
+def _render_attempts(connection, puzzle_id: int) -> None:
+    attempts, successes = store.attempt_summary(connection, puzzle_id)
+    if attempts:
+        st.markdown(f"Attempts **{attempts}** · Successes **{successes}** ({round(100 * successes / attempts)}%)")
+    else:
+        st.markdown("Not attempted yet.")
+    success_column, fail_column, undo_column = st.columns(3)
+    if success_column.button("Success", key=f"puzzle_success_{puzzle_id}", use_container_width=True):
+        store.record_attempt(connection, puzzle_id, True)
+        st.rerun()
+    if fail_column.button("Fail", key=f"puzzle_fail_{puzzle_id}", use_container_width=True):
+        store.record_attempt(connection, puzzle_id, False)
+        st.rerun()
+    if undo_column.button("Undo last", key=f"puzzle_undo_{puzzle_id}", disabled=not attempts, use_container_width=True):
+        store.undo_last_attempt(connection, puzzle_id)
+        st.rerun()
+
+
 def render_puzzles_page() -> None:
     st.title("Puzzles")
     with store.connect() as connection:
@@ -116,6 +134,7 @@ def render_puzzles_page() -> None:
             if st.session_state.get(_REVEALED_KEY):
                 st.markdown(puzzle["meta"] or "No game details stored.")
                 st.markdown(f"[{puzzle['lichess_url']}]({puzzle['lichess_url']})")
+            _render_attempts(connection, puzzle["id"])
             with st.expander("Solution"):
                 edit_key = f"puzzle_editing_{puzzle['id']}"
                 if st.session_state.get(edit_key):
