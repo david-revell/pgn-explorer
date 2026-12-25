@@ -61,18 +61,21 @@ def connect(path: Path | str = PUZZLES_DB_PATH) -> sqlite3.Connection:
     if "phase" in columns:
         connection.execute("ALTER TABLE puzzles DROP COLUMN phase")
         connection.commit()
+    if "lichess_puzzle_id" not in columns:
+        connection.execute("ALTER TABLE puzzles ADD COLUMN lichess_puzzle_id TEXT NOT NULL DEFAULT ''")
+        connection.commit()
     if "meta" not in columns:
         connection.execute("ALTER TABLE puzzles ADD COLUMN meta TEXT NOT NULL DEFAULT ''")
         connection.commit()
     return connection
 
 
-def add_puzzle(connection, *, lichess_url, game_id, orientation, ply, fen, solution="", meta="") -> bool:
+def add_puzzle(connection, *, lichess_url, game_id, orientation, ply, fen, solution="", meta="", lichess_puzzle_id="") -> bool:
     """Insert a puzzle. Returns False if that game and ply is already stored."""
     cursor = connection.execute(
-        "INSERT OR IGNORE INTO puzzles (lichess_url, game_id, orientation, ply, fen, solution, meta, added_on)"
-        " VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
-        (lichess_url, game_id, orientation, ply, fen, solution, meta, date.today().isoformat()),
+        "INSERT OR IGNORE INTO puzzles (lichess_url, game_id, orientation, ply, fen, solution, meta, lichess_puzzle_id, added_on)"
+        " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+        (lichess_url, game_id, orientation, ply, fen, solution, meta, lichess_puzzle_id, date.today().isoformat()),
     )
     connection.commit()
     return cursor.rowcount == 1
@@ -195,3 +198,8 @@ def attempt_summary(connection, puzzle_id: int) -> tuple[int, int]:
         (puzzle_id,),
     ).fetchone()
     return int(row["n"]), int(row["ok"])
+
+
+def has_lichess_puzzle(connection, lichess_puzzle_id: str) -> bool:
+    row = connection.execute("SELECT 1 FROM puzzles WHERE lichess_puzzle_id = ?", (lichess_puzzle_id,)).fetchone()
+    return row is not None
