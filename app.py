@@ -46,7 +46,6 @@ from src.queries import (
     load_position_note,
     load_quality_counts,
 )
-from puzzles.page import render_puzzles_page
 from src.positions import build_position_history, build_position_key, normalize_fen
 from src.viewer import (
     build_board_from_san_sequence,
@@ -1114,15 +1113,8 @@ def main() -> None:
         st.session_state["board_orientation"] = "White"
 
     with st.sidebar:
-        pages = ["Opening explorer", "Data review"]
-        if APP_CONFIG.mode != "public":
-            pages.append("Puzzles")
-        page = st.radio("Page", pages)
+        page = st.radio("Page", ["Opening explorer", "Data review"])
         st.caption("Best experienced on desktop — not optimised for mobile.")
-
-    if page == "Puzzles":
-        render_puzzles_page()
-        return
 
     if page == "Data review":
         st.title("Data review")
